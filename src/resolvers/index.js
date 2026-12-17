@@ -2,6 +2,7 @@
 // Confluence macro). They share the same orchestration as the Rovo actions.
 
 import Resolver from '@forge/resolver';
+import { getAppContext } from '@forge/api';
 import { createClient } from '../services/client.js';
 import { createGuardian } from '../services/guardian.js';
 import { listProjects } from '../services/jira.js';
@@ -49,7 +50,19 @@ resolver.define('getSetupOptions', wrap(async () => {
   ]);
   return { projects, spaces: Array.isArray(spaces) ? spaces : [], spacesError: Array.isArray(spaces) ? null : spaces.error };
 }));
-resolver.define('seedDemo', wrap((req) => guardian().seedDemo({ projectKey: req.payload?.projectKey, spaceId: req.payload?.spaceId })));
+// IDs of this installation, so seeded tech packs can embed the tracker macro.
+function trackerMacroIds() {
+  try {
+    const ctx = getAppContext();
+    return { appId: ctx.appAri.appId, environmentId: ctx.environmentAri.environmentId, environmentType: ctx.environmentType };
+  } catch {
+    return null;
+  }
+}
+
+resolver.define('seedDemo', wrap((req) =>
+  guardian().seedDemo({ projectKey: req.payload?.projectKey, spaceId: req.payload?.spaceId, trackerMacro: trackerMacroIds() }),
+));
 resolver.define('reviewByPage', wrap((req) => guardian().reviewStyle(req.payload?.pageRef)));
 
 export const handler = resolver.getDefinitions();

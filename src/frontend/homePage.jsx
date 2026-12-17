@@ -85,7 +85,7 @@ function DemoSetup({ onSeeded }) {
                 {i.url ? <Link href={i.url} openNewTab>{`${i.key} ${i.summary}`}</Link> : <Text>{i.key}</Text>}
               </Inline>
             ))}
-            <Text>Next: open the Round 2 issue and expand the Tech Pack Guardian panel. On the tech pack page, type /Sample round tracker to add the tracker.</Text>
+            <Text>Next: open the Round 2 issue and expand the Tech Pack Guardian panel. The tech pack page already includes the Sample round tracker.</Text>
           </Stack>
         </SectionMessage>
       )}
@@ -137,7 +137,7 @@ function App() {
   return (
     <Stack space="space.400">
       <Stack space="space.100">
-        <Heading size="large">Tech Pack Guardian</Heading>
+        <Heading size="medium">Catch factory drift before it becomes a bulk order.</Heading>
         <Text>
           Every factory sample round gets checked against the tech pack: measurements against size-by-size tolerances, material swaps against the bill of materials, and construction notes against the construction spec. Then you get the next revision request drafted for you.
         </Text>

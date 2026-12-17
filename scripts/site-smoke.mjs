@@ -9,6 +9,10 @@
 //   seed <PROJECT> <SPACE_ID>     create the demo tech pack + sample rounds
 //   check <ISSUE_KEY>             analyze a round and review its style (read-only)
 //   writes <PROJECT> <SPACE_ID>   seed a throwaway copy, exercise every write, then delete it
+//   add-tracker <PAGE_ID>         embed the Sample round tracker macro in an existing page
+//
+// For seed/add-tracker, set FORGE_APP_ID, FORGE_ENV_ID and FORGE_ENV_TYPE (e.g. DEVELOPMENT)
+// so the tracker macro is embedded for that installation.
 
 import { createGuardian } from '../src/services/guardian.js';
 
@@ -53,9 +57,15 @@ async function check(key) {
   return res;
 }
 
+const trackerMacro = process.env.FORGE_APP_ID
+  ? { appId: process.env.FORGE_APP_ID, environmentId: process.env.FORGE_ENV_ID, environmentType: process.env.FORGE_ENV_TYPE }
+  : undefined;
+
 if (cmd === 'seed') {
-  const res = await guardian.seedDemo({ projectKey: a, spaceId: b });
+  const res = await guardian.seedDemo({ projectKey: a, spaceId: b, trackerMacro });
   console.log(JSON.stringify(res, null, 2));
+} else if (cmd === 'add-tracker') {
+  console.log(JSON.stringify(await guardian.addTrackerToPage(a, trackerMacro)));
 } else if (cmd === 'check') {
   await check(a);
 } else if (cmd === 'writes') {

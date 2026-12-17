@@ -176,3 +176,26 @@ describe('self-comment safety', () => {
     expect(after.analysis.measurements).toEqual(before.analysis.measurements);
   });
 });
+
+describe('Sample round tracker embed', () => {
+  const ids = { appId: '2c9850be-a273-4e11-bbb5-bb7cfd99441d', environmentId: '55271ea0-0ef1-495b-9a04-533aa7389c5a', environmentType: 'development' };
+  it('seeds the tech pack with the tracker macro without breaking parsing', async () => {
+    const res = await guardian.seedDemo({ projectKey: 'SMP', spaceId: '98304', trackerMacro: ids });
+    const storage = site.state.pages.get(res.page.id).storage;
+    expect(storage).toContain(`<ac:adf-attribute key="extension-key">${ids.appId}/${ids.environmentId}/static/sample-round-tracker</ac:adf-attribute>`);
+    expect(storage).toContain('<ac:adf-parameter key="forge-environment">DEVELOPMENT</ac:adf-parameter>');
+    const tp = parseTechPack(storage);
+    expect(tp.poms).toHaveLength(12);
+    expect(tp.warnings).toEqual([]);
+  });
+  it('adds the tracker to an existing page once', async () => {
+    const pageId = site.addPage({ title: 'TP', storage: techPackStorage() });
+    expect(await guardian.addTrackerToPage(pageId, ids)).toMatchObject({ alreadyPresent: false, newVersion: 2 });
+    expect(await guardian.addTrackerToPage(pageId, ids)).toMatchObject({ alreadyPresent: true });
+  });
+  it('omits the macro when IDs are missing or malformed', async () => {
+    const res = await guardian.seedDemo({ projectKey: 'SMP', spaceId: '98304', trackerMacro: { appId: '<script>', environmentId: 'x' } });
+    expect(site.state.pages.get(res.page.id).storage).not.toContain('adf-extension');
+    await expect(guardian.addTrackerToPage(res.page.id, null)).rejects.toThrow();
+  });
+});

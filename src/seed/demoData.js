@@ -63,9 +63,28 @@ const th = (cells) => `<tr>${cells.map((c) => `<th><p>${esc(c)}</p></th>`).join(
 const td = (cells) => `<tr>${cells.map((c) => `<td><p>${esc(c)}</p></td>`).join('')}</tr>`;
 const tbl = (head, rows) => `<table data-layout="full-width"><tbody>${th(head)}${rows.map(td).join('')}</tbody></table>`;
 
-export function techPackStorage() {
+// Storage-format embed of this app's "Sample round tracker" Forge macro.
+// Needs the app and environment IDs of the installation that renders it.
+export function trackerMacroStorage({ appId, environmentId, environmentType }) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(appId)) || !/^[0-9a-f-]{36}$/i.test(String(environmentId))) return '';
+  const key = `${appId}/${environmentId}/static/sample-round-tracker`;
+  const attr = (k, v) => `<ac:adf-attribute key="${k}">${v}</ac:adf-attribute>`;
+  const param = (k, v) => `<ac:adf-parameter key="${k}">${v}</ac:adf-parameter>`;
+  const node =
+    '<ac:adf-node type="extension">' +
+    attr('extension-type', 'com.atlassian.ecosystem') +
+    attr('extension-key', key) +
+    `<ac:adf-attribute key="parameters">${param('local-id', 'tpg-tracker')}${param('extension-id', `ari:cloud:ecosystem::extension/${key}`)}${param('extension-title', 'Sample round tracker')}${environmentType ? param('forge-environment', String(environmentType).toUpperCase()) : ''}${param('render', 'native')}</ac:adf-attribute>` +
+    attr('layout', 'default') +
+    attr('local-id', 'tpg-tracker') +
+    '</ac:adf-node>';
+  return `<ac:adf-extension>${node}<ac:adf-fallback>${node}</ac:adf-fallback></ac:adf-extension>`;
+}
+
+export function techPackStorage({ trackerMacro } = {}) {
   return [
     '<ac:structured-macro ac:name="info" ac:schema-version="1"><ac:rich-text-body><p>This page is the source of truth for the style. Tech Pack Guardian checks every factory sample round against the tables below.</p></ac:rich-text-body></ac:structured-macro>',
+    trackerMacro ? `<h2>Sample round tracker</h2>${trackerMacroStorage(trackerMacro)}` : '',
     '<h2>Style overview</h2>',
     tbl(
       ['Field', 'Value'],

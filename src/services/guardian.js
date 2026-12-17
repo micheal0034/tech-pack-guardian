@@ -7,7 +7,7 @@ import { detectRound, extractFactoryReport } from '../core/factoryReport.js';
 import { extractPageId, pageIdFromUrls, recurringIssues } from '../core/linking.js';
 import { GUARDIAN_COMMENT_PREFIX, appendRevisionLogRow, buildFindingsComment, buildRevisionRequest, revisionLogEntry, styleLabel } from '../core/revision.js';
 import { parseTechPack } from '../core/techpack.js';
-import { STYLE, TECH_PACK_TITLE, sampleRounds, techPackStorage } from '../seed/demoData.js';
+import { STYLE, TECH_PACK_TITLE, sampleRounds, techPackStorage, trackerMacroStorage } from '../seed/demoData.js';
 import { GuardianError } from './client.js';
 import { assertPageId, createPage, findPageByTitle, getPage, updatePageStorage } from './confluence.js';
 import { graphContext } from './graph.js';
@@ -230,6 +230,16 @@ export function createGuardian(client) {
     return { pageId: page.id, pageTitle: page.title, pageUrl: page.url, newVersion: updated.version, entry, createdLogSection: created };
   }
 
+  // Adds the tracker macro to an existing tech pack page (top of the page).
+  async function addTrackerToPage(pageRef, trackerMacro) {
+    const page = await getPage(client, assertPageId(extractPageId(pageRef) || pageRef), await baseUrl());
+    if (page.storage.includes('/static/sample-round-tracker')) return { pageId: page.id, alreadyPresent: true };
+    const macro = trackerMacroStorage(trackerMacro);
+    if (!macro) throw new GuardianError('Missing app or environment ID for the tracker macro.', { code: 'BAD_INPUT' });
+    const updated = await updatePageStorage(client, page, `<h2>Sample round tracker</h2>${macro}${page.storage}`, 'Tech Pack Guardian: added sample round tracker');
+    return { pageId: page.id, alreadyPresent: false, newVersion: updated.version };
+  }
+
   async function relatedContext({ issueKey, pageRef, cloudId }) {
     let issue = null;
     let pageId = pageRef ? extractPageId(pageRef) : null;
@@ -243,13 +253,13 @@ export function createGuardian(client) {
     return { issue: issue ? publicIssue(issue) : null, page: page ? publicPage(page) : null, graph };
   }
 
-  async function seedDemo({ projectKey, spaceId }) {
+  async function seedDemo({ projectKey, spaceId, trackerMacro }) {
     if (!/^[A-Z][A-Z0-9_]+$/.test(String(projectKey || ''))) throw new GuardianError('Choose a Jira project.', { code: 'BAD_INPUT' });
     if (!/^\d+$/.test(String(spaceId || ''))) throw new GuardianError('Choose a Confluence space.', { code: 'BAD_INPUT' });
     const base = await baseUrl();
     let title = TECH_PACK_TITLE;
     for (let n = 2; n < 20 && (await findPageByTitle(client, spaceId, title)); n += 1) title = `${TECH_PACK_TITLE} (demo ${n})`;
-    const page = await createPage(client, { spaceId, title, storage: techPackStorage() }, base);
+    const page = await createPage(client, { spaceId, title, storage: techPackStorage({ trackerMacro }) }, base);
     const type = await pickIssueType(client, projectKey);
     const created = [];
     for (const round of sampleRounds(page.url)) {
@@ -263,7 +273,7 @@ export function createGuardian(client) {
     return { page: { id: page.id, title: page.title, url: page.url }, issues: created };
   }
 
-  return { analyzeIssue, linkTechPack, reviewStyle, draftRevision, createRevisionRequest, postFindings, logOnTechPack, relatedContext, seedDemo, loadTechPack };
+  return { addTrackerToPage, analyzeIssue, linkTechPack, reviewStyle, draftRevision, createRevisionRequest, postFindings, logOnTechPack, relatedContext, seedDemo, loadTechPack };
 }
 
 export function isGuardianComment(adf) {
