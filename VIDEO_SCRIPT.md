@@ -3,9 +3,9 @@
 You record and narrate this yourself. These are shots and talking points, not lines to read. Speak as the person who has lived this problem.
 
 **Before recording**
-- Use a site with Rovo for shot 6. Free developer sites don't have Rovo. Run `forge site provision`, then deploy and `forge install` to that demo site, or use any site with Rovo enabled.
-- Seed fresh demo data (Jira → Apps → Tech Pack Guardian), or reuse SMP-1 and SMP-2 if no revision request has been created yet.
-- On the tech pack page, insert the **Sample round tracker** macro ahead of time, or do it live in shot 5.
+- Film on the Rovo-enabled demo site **https://one-atlas-udis.atlassian.net** (active until 2027-03-17). It's already seeded: tech pack at `/wiki/spaces/PD/pages/4161537`, with the tracker macro embedded, plus **SMP-1** (Round 1) and **SMP-2** (Round 2) in the Sampling project.
+- Don't click **Create revision request** while rehearsing. If you do, reseed from Jira → Apps → Tech Pack Guardian (pick Sampling + Product Development) and use the new issues.
+- Before filming, check that Rovo chat opens on SMP-2 and that **Tech Pack Guardian** appears in the agent list.
 - Browser at 1440p or 1080p, zoom 110–125%, notifications off, bookmarks bar hidden.
 - Music: none, or royalty-free only. No third-party logos or trademarks on screen (the demo brands are fictional).
 
@@ -56,10 +56,13 @@ Talking points:
 ### Shot 6: Ask the agent (2:45–3:20)
 **Screen:** Rovo chat on the Round 2 issue → pick **Tech Pack Guardian**.
 
-Prompts to type (pick two):
-1. "What did the factory change from the spec?"
-2. "Who owns this tech pack?" (Teamwork Graph)
-3. "Which measurements keep failing across rounds?"
+Prompts to type, in this order (use 2–3 on camera, rehearse all):
+1. "Check this sample round against the tech pack." (calls analyze-sample-round: verdict, out-of-tolerance table)
+2. "What did the factory change from the spec?" (BOM and construction deviations, quoting the factory)
+3. "Which measurements keep failing across rounds?" (review-style-history: C2 sleeve failed in R1 and R2)
+4. "Who owns this tech pack and who should approve the zipper swap?" (find-related-context via Teamwork Graph; it only names people it finds)
+5. "Draft the revision request for the next round." (shows the draft, creates nothing)
+6. Optional ending: "Looks good, create it." (create-revision-request after confirmation. Only do this if you skipped the panel button in shot 5, otherwise it correctly answers that the request already exists.)
 
 Talking points:
 - It answers with the same numbers as the panel and quotes the factory.

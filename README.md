@@ -28,6 +28,7 @@ Architecture: [docs/architecture.md](docs/architecture.md). Design decisions: [D
 2. Under **1. Try it with demo data**, pick any Jira project and any Confluence space, then click **Create demo tech pack and sample rounds**.
 3. This creates, as you:
    - a Confluence tech pack page, **HB-2611 Harbor Utility Jacket · Tech Pack**: 12 points of measure × 5 sizes with tolerances (some asymmetric), an 8-line bill of materials, 7 construction rules and a revision log;
+   - the **Sample round tracker** macro, already on that page;
    - two Jira issues: **Proto sample · Round 1** and **Fit sample · Round 2**, each with the factory's measurement report and factory comments.
 
 All companies, suppliers and codes in the demo data are fictional.
@@ -41,7 +42,7 @@ All companies, suppliers and codes in the demo data are fictional.
 | Panel → **Next round** | Click **Create revision request** | A new Jira issue, "Revision request · Round 3 · …", with a corrections table, linked to the sample round and the tech pack. A findings comment is posted on the sample round. Clicking again won't create a duplicate. |
 | Panel → **Next round** | Click **Log review on tech pack** | A new row in the tech pack's revision log in Confluence (the page version goes up). |
 | Panel → **Connections** | Open the tab | Teamwork Graph results: page owner, contributors, linked work items (only what you can see). |
-| Confluence, the tech pack page | Edit, type `/Sample round tracker`, publish | Both rounds with verdicts, and the drift chart: C2 sleeve failed in both rounds. |
+| Confluence, the tech pack page | Scroll to **Sample round tracker** (seeding adds it; on other pages, edit, type `/Sample round tracker`, publish) | Both rounds with verdicts, and the drift chart: C2 sleeve failed in both rounds. |
 | Rovo chat (if Rovo is enabled on your site) | Open the **Tech Pack Guardian** agent on the Round 2 issue and ask "What did the factory change from the spec?" or "Draft the revision request" | Answers grounded in the same numbers as the panel, quoting the factory. It shows the draft and creates the request only after you confirm. |
 | Your own data | On any Jira issue, paste a Confluence tech pack URL into the panel | Works with any page that has a points-of-measure table (POM/Code column, tolerance column(s), one column per size, any of cm/mm/in). |
 
