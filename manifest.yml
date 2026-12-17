@@ -1,0 +1,255 @@
+modules:
+  rovo:agent:
+    - key: tech-pack-guardian
+      name: Tech Pack Guardian
+      description: "Checks factory sample rounds in Jira against the garment tech pack in Confluence: out-of-tolerance measurements, material swaps, construction changes. Drafts the next revision request."
+      icon: resource:assets;guardian.svg
+      prompt: resource:agent-prompt;agent-prompt.md
+      conversationStarters:
+        - Check this sample round against the tech pack
+        - What did the factory change from the spec?
+        - Draft the revision request for the next round
+        - Which measurements keep failing across rounds?
+        - Who owns this tech pack?
+      followUpPrompt: Suggest one short next step the product developer could take, based on the findings you just reported.
+      actions:
+        - get-tech-pack
+        - analyze-sample-round
+        - review-style-history
+        - find-related-context
+        - draft-revision-request
+        - create-revision-request
+        - log-review-on-tech-pack
+        - link-tech-pack
+      skills:
+        - spec-drift-review
+  rovo:skill:
+    - key: spec-drift-review
+      source:
+        dir: skills/spec-drift-review
+      dependencies:
+        tools:
+          - get-tech-pack
+          - analyze-sample-round
+          - review-style-history
+          - find-related-context
+          - draft-revision-request
+  rovo:mcp:
+    - key: tech-pack-guardian-mcp
+      name: Tech Pack Guardian
+      tools:
+        - get-tech-pack
+        - analyze-sample-round
+        - review-style-history
+        - find-related-context
+        - draft-revision-request
+        - create-revision-request
+  action:
+    - key: get-tech-pack
+      name: Get tech pack spec
+      function: fn-get-tech-pack
+      actionVerb: GET
+      description: "Reads a garment tech pack from Confluence: style metadata, points of measure with tolerances per size, bill of materials, construction rules, revision log. Defaults to the current page or the tech pack linked to the current issue."
+      inputs:
+        pageRef:
+          title: Tech pack page
+          type: string
+          required: false
+          description: Confluence page URL or numeric page ID. Leave empty to use the current page or the tech pack linked to the current issue.
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key of a sample round (for example SMP-12), used to find its linked tech pack.
+    - key: analyze-sample-round
+      name: Analyze sample round
+      function: fn-analyze-round
+      actionVerb: GET
+      description: "Checks a Jira sample-round issue (factory measurement tables and comments) against its tech pack: out-of-tolerance and at-risk measurements, missing POMs, material swaps, construction changes, factory questions."
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key (for example SMP-12). Leave empty to use the current issue.
+    - key: review-style-history
+      name: Review style history
+      function: fn-style-history
+      actionVerb: GET
+      description: "Analyzes every sample round linked to a tech pack: verdict per round, revision requests raised, and points of measure that keep failing. Use for trends or overall progress of a style."
+      inputs:
+        pageRef:
+          title: Tech pack page
+          type: string
+          required: false
+          description: Confluence page URL or ID. Leave empty to use the current page or the tech pack linked to the current issue.
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Any sample-round issue of the style.
+    - key: find-related-context
+      name: Find related people and work
+      function: fn-related-context
+      actionVerb: GET
+      description: Uses the Atlassian Teamwork Graph to find who owns and contributed to the tech pack, teams on its space, and Jira work items linked to the sample round. Use for who to involve or approve.
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the current issue.
+        pageRef:
+          title: Tech pack page
+          type: string
+          required: false
+          description: Confluence page URL or ID.
+    - key: draft-revision-request
+      name: Draft revision request
+      function: fn-draft-revision
+      actionVerb: GET
+      description: "Previews the next-round revision request: measurement corrections, material and construction instructions, missing measurements, factory questions. Creates nothing. Show it before creating."
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the current issue.
+    - key: create-revision-request
+      name: Create revision request
+      function: fn-create-revision
+      actionVerb: CREATE
+      description: "Creates the next-round revision request as a Jira issue, links it to the sample round and tech pack, optionally comments findings. Only after the user confirms the draft. Retry-safe: no duplicates."
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the current issue.
+        postComment:
+          title: Post findings comment
+          type: boolean
+          required: false
+          description: Also post a summary comment on the sample round issue. Defaults to true.
+    - key: log-review-on-tech-pack
+      name: Log review on tech pack
+      function: fn-log-review
+      actionVerb: UPDATE
+      description: Appends a row to the tech pack's Confluence revision log with this sample round's verdict and revision request. Only when the user asks to record the review on the tech pack.
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the current issue.
+    - key: link-tech-pack
+      name: Link tech pack to sample round
+      function: fn-link-tech-pack
+      actionVerb: UPDATE
+      description: Links a Jira sample-round issue to its Confluence tech pack so it can be analyzed. Use when analysis says no tech pack is linked and the user gives the page.
+      inputs:
+        issueKey:
+          title: Sample round issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the current issue.
+        pageRef:
+          title: Tech pack page
+          type: string
+          required: true
+          description: Confluence page URL or numeric page ID of the tech pack.
+  jira:issuePanel:
+    - key: spec-drift-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Tech Pack Guardian
+      icon: resource:assets;guardian.svg
+  jira:globalPage:
+    - key: guardian-home
+      resource: home-page
+      resolver:
+        function: resolver
+      render: native
+      title: Tech Pack Guardian
+      icon: resource:assets;guardian.svg
+  macro:
+    - key: sample-round-tracker
+      resource: tracker-macro
+      resolver:
+        function: resolver
+      render: native
+      title: Sample round tracker
+      description: Shows every factory sample round checked against this tech pack, the verdict per round and the measurements that keep failing.
+  jira:entityProperty:
+    - key: techpack-guardian-index
+      entityType: issue
+      propertyKey: techpackGuardian
+      values:
+        - path: pageId
+          type: string
+        - path: role
+          type: string
+        - path: round
+          type: number
+        - path: styleNo
+          type: string
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: fn-get-tech-pack
+      handler: index.getTechPack
+    - key: fn-analyze-round
+      handler: index.analyzeSampleRound
+    - key: fn-style-history
+      handler: index.reviewStyleHistory
+    - key: fn-related-context
+      handler: index.findRelatedContext
+    - key: fn-draft-revision
+      handler: index.draftRevisionRequest
+    - key: fn-create-revision
+      handler: index.createRevisionRequest
+    - key: fn-log-review
+      handler: index.logReviewOnTechPack
+    - key: fn-link-tech-pack
+      handler: index.linkTechPack
+resources:
+  - key: issue-panel
+    path: src/frontend/issuePanel.jsx
+  - key: home-page
+    path: src/frontend/homePage.jsx
+  - key: tracker-macro
+    path: src/frontend/trackerMacro.jsx
+  - key: agent-prompt
+    path: prompts
+  - key: assets
+    path: assets
+app:
+  id: ari:cloud:ecosystem::app/2c9850be-a273-4e11-bbb5-bb7cfd99441d
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: tpguard
+    description: Checks garment sample rounds against tech packs and drafts revision requests.
+    keywords:
+      - tech pack
+      - garment
+      - fit sample
+      - BOM
+      - factory
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:graph:page:confluence
+    - read:graph:space:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
